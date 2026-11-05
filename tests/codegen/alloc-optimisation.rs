@@ -10,7 +10,7 @@
 pub fn alloc_test(data: u32) {
     // CHECK-LABEL: @alloc_test
     // CHECK-NEXT: start:
-    // CHECK-NEXT: {{.*}} load volatile i8, {{i8( addrspace\(200\))?\*|ptr( addrspace\(200\))?}} @__rust_no_alloc_shim_is_unstable, align 1
+    // CHECK-NEXT: tail call void @__rust_no_alloc_shim_is_unstable_v2()
     // CHECK-NEXT: ret void
     let x = Box::new(data);
     drop(x);
