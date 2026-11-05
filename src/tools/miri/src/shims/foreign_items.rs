@@ -620,6 +620,10 @@ pub trait EvalContextExt<'mir, 'tcx: 'mir>: crate::MiriInterpCxExt<'mir, 'tcx> {
                     this.write_pointer(ptr, dest)
                 });
             }
+            "__rust_no_alloc_shim_is_unstable_v2" => {
+                    // This is a no-op shim that only exists to prevent making the allocator shims instantly stable.
+                    let [] = this.check_shim(abi, Abi::Rust, link_name, args)?;
+            }
             "__rust_dealloc" | "miri_dealloc" => {
                 let default = |this: &mut MiriInterpCx<'mir, 'tcx>| {
                     // See the comment for `__rust_alloc` why `check_shim` is only called in the
