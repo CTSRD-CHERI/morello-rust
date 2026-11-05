@@ -128,8 +128,20 @@ pub(crate) unsafe fn codegen(tcx: TyCtxt<'_>, mods: &mut GccContext, _module_nam
     let value = context.new_rvalue_from_int(i8, value as i32);
     global.global_set_initializer_rvalue(value);
 
-    let name = NO_ALLOC_SHIM_IS_UNSTABLE.to_string();
-    let global = context.new_global(None, GlobalKind::Exported, i8, name);
-    let value = context.new_rvalue_from_int(i8, 0);
-    global.global_set_initializer_rvalue(value);
+    let func = context.new_function(
+        None,
+        FunctionType::Exported,
+        void,
+        &[],
+        NO_ALLOC_SHIM_IS_UNSTABLE,
+        false,
+    );
+
+    if tcx.sess.target.default_hidden_visibility {
+        #[cfg(feature = "master")]
+        func.add_attribute(FnAttribute::Visibility(gccjit::Visibility::Hidden));
+    }
+
+    let block = func.new_block("entry");
+    block.end_with_void_return(None);
 }
