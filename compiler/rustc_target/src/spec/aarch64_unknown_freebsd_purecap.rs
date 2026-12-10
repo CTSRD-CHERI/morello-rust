@@ -8,7 +8,9 @@ pub fn target() -> Target {
         data_layout: "e-m:e-pf200:128:128:128:64-i8:8:32-i16:16:32-i64:64-i128:128-n32:64-S128-A200-P200-G200".into(),
         arch: "aarch64".into(),
         options: TargetOptions {
-            features: "+morello,+c64".into(),
+            // The callee feature also enables the caller feature: both sides use C9 for
+            // bounded memory arguments, matching CheriBSD's Clang configuration.
+            features: "+morello,+c64,+bounded-morello-memargs-callee".into(),
             llvm_abiname: "purecap".into(),
             abi: "purecap".into(), // just for identification via `#[cfg(target_abi=...)]` attributes
             max_atomic_width: Some(128),

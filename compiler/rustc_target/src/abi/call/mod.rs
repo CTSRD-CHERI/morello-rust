@@ -133,6 +133,7 @@ pub enum RegKind {
     Integer,
     Float,
     Vector,
+    Capability,
 }
 
 #[derive(Copy, Clone, PartialEq, Eq, Hash, Debug, HashStable_Generic)]
@@ -158,6 +159,7 @@ impl Reg {
 
     reg_ctor!(f32, Float, 32);
     reg_ctor!(f64, Float, 64);
+    reg_ctor!(capability, Capability, 128);
 }
 
 impl Reg {
@@ -179,6 +181,7 @@ impl Reg {
                 _ => panic!("unsupported float: {self:?}"),
             },
             RegKind::Vector => dl.vector_align(self.size).abi,
+            RegKind::Capability => dl.pointer_align.abi,
         }
     }
 }
@@ -252,7 +255,7 @@ impl CastTarget {
         }
     }
 
-    pub fn size<C: HasDataLayout>(&self, _cx: &C) -> Size {
+    pub fn size<C: HasDataLayout>(&self, cx: &C) -> Size {
         let mut size = self.rest.total;
         for i in 0..self.prefix.iter().count() {
             match self.prefix[i] {
@@ -260,7 +263,14 @@ impl CastTarget {
                 None => {}
             }
         }
-        return size;
+        // A mixed capability/integer pair has a 16-byte-aligned LLVM struct type.
+        // Include its trailing padding when copying it through a cast.
+        if self.rest.unit.kind == RegKind::Capability
+            || self.prefix.iter().flatten().any(|reg| reg.kind == RegKind::Capability)
+        {
+            size = size.align_to(cx.data_layout().pointer_align.abi);
+        }
+        size
     }
 
     pub fn align<C: HasDataLayout>(&self, cx: &C) -> Align {

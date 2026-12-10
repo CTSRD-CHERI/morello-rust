@@ -24,6 +24,7 @@ fn reg_to_abi_param(reg: Reg) -> AbiParam {
         (RegKind::Float, 4) => types::F32,
         (RegKind::Float, 8) => types::F64,
         (RegKind::Vector, size) => types::I8.by(u32::try_from(size).unwrap()).unwrap(),
+        (RegKind::Capability, _) => unimplemented!("CHERI capabilities require the LLVM backend"),
         _ => unreachable!("{:?}", reg),
     };
     AbiParam::new(clif_ty)

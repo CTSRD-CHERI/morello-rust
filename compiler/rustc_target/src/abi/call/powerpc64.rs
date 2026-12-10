@@ -35,6 +35,7 @@ where
             RegKind::Integer => false,
             RegKind::Float => true,
             RegKind::Vector => arg.layout.memory_size.bits() == 128,
+            RegKind::Capability => false,
         };
 
         valid_unit.then_some(Uniform { unit, total: arg.layout.memory_size })

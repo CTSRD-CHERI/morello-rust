@@ -125,6 +125,7 @@ impl LlvmType for Reg {
                 _ => bug!("unsupported float: {:?}", self),
             },
             RegKind::Vector => cx.type_vector(cx.type_i8(), self.size.bytes()),
+            RegKind::Capability => cx.type_ptr_to(cx.type_i8()),
         }
     }
 }
