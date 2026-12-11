@@ -1,3 +1,5 @@
+[![Morello toolchain](https://github.com/CTSRD-CHERI/morello-rust/actions/workflows/morello.yml/badge.svg)](https://github.com/CTSRD-CHERI/morello-rust/actions/workflows/morello.yml)
+
 # The Rust Programming Language (experimental Morello port)
 
 This is a fork of [Rust](https://www.rust-lang.org) which adds experimental support for [Morello](https://www.cl.cam.ac.uk/research/security/ctsrd/cheri/cheri-morello.html).
