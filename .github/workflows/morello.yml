@@ -1,0 +1,34 @@
+name: Morello toolchain
+
+on:
+  push:
+    branches:
+      - 1.72.1-aapcs-morello
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: morello-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  build:
+    runs-on: [self-hosted, linux, x64, morello]
+    timeout-minutes: 480
+    env:
+      CHERI_HOME: ${{ vars.CHERI_HOME }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - name: Build and package stage 2 compiler
+        run: bash src/ci/morello/build-toolchain.sh
+      - name: Upload toolchain
+        uses: actions/upload-artifact@v4
+        with:
+          name: morello-rust-toolchain-${{ github.sha }}
+          path: build/dist/morello-rust-toolchain-${{ github.sha }}-linux-x86_64-aarch64-freebsd-purecap.tar.xz
+          if-no-files-found: error
+          compression-level: 0

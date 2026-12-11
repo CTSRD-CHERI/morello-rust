@@ -1,4 +1,4 @@
 #!/bin/bash
 
-# Set your cheri build directory here
-CHERI_HOME=/home/cheribuild
+# Set CHERI_HOME in the environment to use a different cheribuild directory.
+CHERI_HOME=${CHERI_HOME:-/home/cheribuild}
