@@ -84,9 +84,29 @@ import tarfile
 
 stage2 = Path(sys.argv[1])
 archive = Path(sys.argv[2])
+# Bootstrap links these paths to its source checkout. They cannot work in
+# an installed toolchain and Python's data extraction filter rejects them.
+source_links = {
+    "morello-rust-toolchain/lib/rustlib/src/rust",
+    "morello-rust-toolchain/lib/rustlib/rustc-src/rust",
+}
+
+
+def omit_source_links(member):
+    if member.name in source_links:
+        return None
+    if member.issym() and Path(member.linkname).is_absolute():
+        raise ValueError(f"Unexpected absolute link in toolchain: {member.name}")
+    return member
+
+
 with tarfile.open(archive, "w:xz") as output:
     output.add(stage2, arcname="morello-rust-toolchain", recursive=False)
     for directory in ("bin", "lib"):
-        output.add(stage2 / directory, arcname=f"morello-rust-toolchain/{directory}")
+        output.add(
+            stage2 / directory,
+            arcname=f"morello-rust-toolchain/{directory}",
+            filter=omit_source_links,
+        )
 PYARCHIVE
 echo "Created $archive"
