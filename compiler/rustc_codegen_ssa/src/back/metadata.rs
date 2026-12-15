@@ -151,6 +151,74 @@ fn add_gnu_property_note(
     file.append_section_data(section, &data, 8);
 }
 
+fn add_morello_tls_abi_note(
+    file: &mut write::Object<'static>,
+    sess: &Session,
+    endianness: Endianness,
+) {
+    // These objects bypass LLVM's ELF streamer. Mirror the options it uses
+    // to select the TLS ABI so lld sees the same variant on all inputs.
+    let tgot = sess
+        .opts
+        .cg
+        .llvm_args
+        .iter()
+        .map(String::as_str)
+        .chain(sess.target.llvm_args.iter().map(AsRef::as_ref))
+        .filter_map(|arg| {
+            let arg = arg.trim_start_matches('-');
+            if arg == "cheri-tgot-tls" {
+                Some(true)
+            } else {
+                match arg.strip_prefix("cheri-tgot-tls=")? {
+                    "" | "true" | "TRUE" | "True" | "1" => Some(true),
+                    "false" | "FALSE" | "False" | "0" => Some(false),
+                    _ => None,
+                }
+            }
+        })
+        .last()
+        .unwrap_or(false);
+
+    // An absent note already means traditional TLS to lld.
+    if !tgot {
+        return;
+    }
+
+    let compat = sess
+        .target
+        .options
+        .features
+        .split(',')
+        .chain(sess.opts.cg.target_feature.split(','))
+        .filter_map(|feature| match feature {
+            "+morello-tgot-tls-compat" => Some(true),
+            "-morello-tgot-tls-compat" => Some(false),
+            _ => None,
+        })
+        .last()
+        .unwrap_or(false);
+
+    const NT_CHERI_TLS_ABI: u32 = 1;
+    const CHERI_TLS_ABI_TGOT: u32 = 1;
+    const CHERI_TLS_ABI_MORELLO_TGOT_COMPAT: u32 = 0x8000_0001;
+    let variant = if compat { CHERI_TLS_ABI_MORELLO_TGOT_COMPAT } else { CHERI_TLS_ABI_TGOT };
+
+    let section = file.add_section(Vec::new(), b".note.cheri".to_vec(), SectionKind::Note);
+    file.section_mut(section).flags = SectionFlags::Elf { sh_flags: elf::SHF_ALLOC.into() };
+    let mut note = Vec::with_capacity(24);
+    let encode = |value: u32| match endianness {
+        Endianness::Little => value.to_le_bytes(),
+        Endianness::Big => value.to_be_bytes(),
+    };
+    for value in [6, 4, NT_CHERI_TLS_ABI] {
+        note.extend_from_slice(&encode(value));
+    }
+    note.extend_from_slice(b"CHERI\0\0\0"); // Note owner and alignment padding.
+    note.extend_from_slice(&encode(variant));
+    file.append_section_data(section, &note, 4);
+}
+
 pub(super) fn get_metadata_xcoff<'a>(path: &Path, data: &'a [u8]) -> Result<&'a [u8], String> {
     let Ok(file) = object::File::parse(data) else {
         return Ok(data);
@@ -320,6 +388,13 @@ pub(crate) fn create_object_file(sess: &Session) -> Option<write::Object<'static
     };
     let abi_version = 0;
     add_gnu_property_note(&mut file, architecture, binary_format, endianness);
+    if binary_format == BinaryFormat::Elf
+        && architecture == Architecture::Aarch64
+        && sess.target.options.llvm_abiname == "purecap"
+        && sess.target.options.features.split(',').any(|feature| feature == "+morello")
+    {
+        add_morello_tls_abi_note(&mut file, sess, endianness);
+    }
     file.flags = FileFlags::Elf { os_abi, abi_version, e_flags };
     Some(file)
 }
