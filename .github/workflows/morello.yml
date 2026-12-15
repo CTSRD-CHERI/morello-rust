@@ -4,6 +4,9 @@ on:
   push:
     branches:
       - 1.72.1-aapcs-morello
+  pull_request:
+    branches:
+      - 1.72.1-aapcs-morello
   workflow_dispatch:
 
 permissions:
@@ -15,6 +18,7 @@ concurrency:
 
 jobs:
   build:
+    if: github.event_name != 'pull_request' || github.event.pull_request.head.repo.full_name == github.repository
     runs-on: [self-hosted, linux, x64, morello]
     timeout-minutes: 480
     env:
@@ -23,6 +27,8 @@ jobs:
       - uses: actions/checkout@v4
         with:
           persist-credentials: false
+      - name: Install pinned host Rust for bindgen
+        run: rustup toolchain install nightly-2026-02-19 --profile minimal
       - name: Build and package stage 2 compiler
         run: bash src/ci/morello/build-toolchain.sh
       - name: Upload toolchain
