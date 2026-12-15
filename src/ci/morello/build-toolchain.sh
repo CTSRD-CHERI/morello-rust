@@ -72,8 +72,21 @@ for crate in test getopts; do
     test -n "$(find "$stage2/lib/rustlib/$target/lib" -maxdepth 1 -name "lib${crate}-*.rlib" -print -quit)"
 done
 
+bash src/ci/morello/package-bindgen.sh "$stage2" "$CHERI_HOME/output/morello-sdk/lib"
+
 mkdir -p build/dist
 revision=$(git rev-parse HEAD)
 archive="build/dist/morello-rust-toolchain-${revision}-linux-x86_64-aarch64-freebsd-purecap.tar.xz"
-tar -C "$stage2" -cJf "$archive" bin lib
+python3 - "$stage2" "$archive" <<'PYARCHIVE'
+from pathlib import Path
+import sys
+import tarfile
+
+stage2 = Path(sys.argv[1])
+archive = Path(sys.argv[2])
+with tarfile.open(archive, "w:xz") as output:
+    output.add(stage2, arcname="morello-rust-toolchain", recursive=False)
+    for directory in ("bin", "lib"):
+        output.add(stage2 / directory, arcname=f"morello-rust-toolchain/{directory}")
+PYARCHIVE
 echo "Created $archive"

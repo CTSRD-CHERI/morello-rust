@@ -23,6 +23,8 @@ jobs:
       - uses: actions/checkout@v4
         with:
           persist-credentials: false
+      - name: Install pinned host Rust for bindgen
+        run: rustup toolchain install nightly-2026-02-19 --profile minimal
       - name: Build and package stage 2 compiler
         run: bash src/ci/morello/build-toolchain.sh
       - name: Upload toolchain
