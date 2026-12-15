@@ -19,8 +19,9 @@ the runner. The Morello SDK's LLVM must support the purecap target and
 from commit `fd6855d71168dc716547832510a11978b5f66965` with Cargo's
 `--locked` option.
 
-The workflow runs on pushes to `1.72.1-aapcs-morello` and can also be started
-with **Run workflow**. To run the same build locally:
+The workflow runs on pushes and same-repository pull requests targeting
+`1.72.1-aapcs-morello`, and can also be started with **Run workflow**.
+To run the same build locally:
 
 ```sh
 CHERI_HOME=/path/to/cheribuild bash src/ci/morello/build-toolchain.sh
